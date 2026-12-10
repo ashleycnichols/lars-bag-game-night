@@ -111,7 +111,7 @@
   .rank .barfill{grid-column:2/4;height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}
   .rank .barfill i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--yellow))}
   .faves .empty-note{color:var(--muted);font-size:.9rem;margin:0}
-  .groupcount{position:absolute;top:10px;right:10px;background:var(--yellow);color:#22113f;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:800}
+  .groupcount{position:absolute;top:10px;left:10px;background:var(--yellow);color:#22113f;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:800}
   @media (max-width:640px){ .controls{position:static} .bar .mine span#myCount{font-size:1rem} }
 
   .art.has-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -138,6 +138,7 @@
   body:not(.host-view) .host-only{display:none !important}
   .hostbanner{display:none}
   body.host-view .hostbanner{display:block;max-width:1180px;margin:0 auto 8px;padding:0 20px;color:var(--teal);font-size:.85rem;font-weight:700}
+  .packline{font-size:.74rem;color:var(--muted);opacity:.8;margin-top:2px}
   .setup{max-width:1180px;margin:0 auto 6px;padding:0 20px}
   .setup div{background:rgba(255,159,67,.14);border:1px solid rgba(255,159,67,.4);border-radius:14px;padding:10px 14px;font-size:.9rem;color:#ffd9b3}
 </style>
@@ -147,16 +148,16 @@
 <header>
   <div class="kicker">🎉 Jackbox picker</div>
   <h1>Lars' Bag <span class="pop">Game Night</span></h1>
-  <p class="lede">Give a thumbs up to every game that sounds fun. Votes are anonymous and save automatically. We'll play whatever the group likes most.</p>
+  <p class="lede">Hit 🎉 Let's play! on every game that sounds fun. Votes are anonymous and save automatically. We'll play whatever the group likes most.</p>
   <div class="steps">
     <div class="step"><b>1.</b> Browse the games</div>
-    <div class="step"><b>2.</b> Thumbs up the fun ones</div>
+    <div class="step"><b>2.</b> Hit 🎉 Let's play! on the fun ones</div>
     <div class="step"><b>3.</b> That's it. Change your mind any time.</div>
   </div>
 </header>
 
-<div class="hostbanner">🔧 Host view: packs and the player and pack filters are visible only to you.</div>
-<div class="setup" id="setupNote" hidden><div>⚙️ <b>Host setup needed:</b> voting isn't connected to a Google Form yet, so thumbs ups are only saved on this device. See the README for the 10-minute setup.</div></div>
+<div class="hostbanner">🔧 Host view: the player and pack filters are visible only to you.</div>
+<div class="setup" id="setupNote" hidden><div>⚙️ <b>Host setup needed:</b> voting isn't connected to a Google Form yet, so picks are only saved on this device. See the README for the 10-minute setup.</div></div>
 
 <section class="host" id="hostSection" hidden aria-labelledby="hostTitle">
   <h2 id="hostTitle">⭐ Host's favorites</h2>
@@ -187,7 +188,7 @@
     <div class="group" id="vibeFilters"><span class="label">Vibe</span></div>
     <div class="group host-only" id="packFilters"><span class="label">Pack</span></div>
     <div class="group">
-      <button class="chip" id="onlyMine">👍 Only my picks</button>
+      <button class="chip" id="onlyMine">🎉 Only my picks</button>
       <button class="chip" id="sortPop">🔥 Most popular first</button>
     </div>
   </div>
@@ -232,8 +233,9 @@ const HOST_FAVORITES = [
 ];
 
 /* ================== VERSION WE'LL PLAY ==================
-   For games with several versions, name the one you'll play.
-   Leave blank to just list the versions.                     */
+   Fibbage, Quiplash and Trivia Murder Party have one card each.
+   Name the version you'll play and its card shows that version's
+   pack so you know what to launch. Blank shows all their packs.  */
 const VERSION_TO_PLAY = {
   fib: "",   // e.g. "Fibbage 4"
   qp:  "",   // e.g. "Quiplash 2"
@@ -340,7 +342,7 @@ const GAMES = [
 
 
 
-// Host view: add ?host to the link to see packs and the player/pack filters
+// Host view: add ?host to the link to see the player and pack filters
 const HOST_VIEW = new URLSearchParams(location.search).has("host");
 if(HOST_VIEW) document.body.classList.add("host-view");
 
@@ -353,6 +355,16 @@ const GAME_BY_ID = Object.fromEntries(GAMES.map(g=>[g.id,g]));
 const FAVES = HOST_FAVORITES.filter(f=>f && GAME_BY_ID[f.game]);
 const FAVE_IDS = new Set(FAVES.map(f=>f.game));
 function esc(t){ return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function launchLabel(g){
+  const chosen=(g.versions && (VERSION_TO_PLAY[g.id]||"").trim()) || "";
+  if(chosen){
+    const base=n=>n.split(/ \(| \+/)[0].trim().toLowerCase();
+    const c=chosen.toLowerCase();
+    const v=g.versions.find(v=>base(v.name)===c) || g.versions.find(v=>v.name.toLowerCase().startsWith(c));
+    if(v) return `${esc(base(v.name)===c?chosen:v.name.split(/ \(/)[0])} · ${PACKS[v.pack].label}`;
+  }
+  return packLabel(g);
+}
 function artHTML(g, extra){
   const ps=packsOf(g); const a=PACKS[ps[0]].hue[0], b=PACKS[ps[ps.length-1]].hue[1];
   const img=GAME_IMAGES[g.id];
@@ -521,29 +533,21 @@ function matches(g){
 function cardHTML(g, n){
   const vibeTags=g.vibes.map(v=>`<span class="tag v-${v}">${VIBES[v]}</span>`).join("");
   const picked=picks.has(g.id);
-  const badges=`<span class="pack host-only">${packLabel(g)}</span>`
-    + (n?`<span class="groupcount" title="Thumbs up from the group">👍 ${n}</span>`:"")
+  const badges=(n?`<span class="groupcount" title="Votes from the group">🎉 ${n}</span>`:"")
     + (FAVE_IDS.has(g.id)?`<span class="favebadge">⭐ Host fave</span>`:"");
-  let versions="";
-  if(g.versions){
-    const playing=(VERSION_TO_PLAY[g.id]||"").trim();
-    versions = playing
-      ? `<div class="versions"><b>🎯 We'll play:</b> ${esc(playing)}</div>`
-      : `<div class="versions"><b>Versions we own</b> (host picks the best one):<ul>${g.versions.map(v=>`<li>${esc(v.name)} <span class="host-only">${PACKS[v.pack].label}</span></li>`).join("")}</ul></div>`;
-  }
   return `<article class="card${picked?" picked":""}" data-id="${g.id}">
     ${artHTML(g,badges)}
     <div class="body">
       <h3 class="name">${g.name}</h3>
       <p class="desc">${g.desc}</p>
-      ${versions}
       ${g.note?`<div class="note">⚠️ ${g.note}</div>`:""}
       <div class="meta">
         <span class="tag players">👥 ${g.min}-${g.max} players</span>
         ${vibeTags}
         <span class="tag style">${g.style}</span>
       </div>
-      <button class="thumb" aria-pressed="${picked}">${picked?"👍 Sounds fun!":"👍 Thumbs up"}</button>
+      <div class="packline">🎮 ${launchLabel(g)}</div>
+      <button class="thumb" aria-pressed="${picked}">${picked?"✅ I'm in!":"🎉 Let's play!"}</button>
     </div>
   </article>`;
 }
@@ -567,13 +571,13 @@ function renderRank(){
   const top=GAMES.filter(g=>counts[g.id]).sort((a,b)=>counts[b.id]-counts[a.id]||a.name.localeCompare(b.name)).slice(0,8);
   if(!top.length){
     const li=document.createElement("li"); li.style.display="block"; li.style.background="transparent"; li.style.padding="0";
-    li.innerHTML=`<p class="empty-note">No votes yet. Be the first to give something a thumbs up!</p>`;
+    li.innerHTML=`<p class="empty-note">No votes yet. Be the first to pick a game!</p>`;
     rank.appendChild(li); return;
   }
   top.forEach((g,i)=>{
     const pct = voters ? Math.round(counts[g.id]/voters*100) : 0;
     const li=document.createElement("li");
-    li.innerHTML=`<span class="pos">${i+1}</span><span class="g">${g.name}<small><span class="host-only">${packLabel(g)} · </span>${g.min}-${g.max} players</small></span><span class="votes">${counts[g.id]} 👍</span><span class="barfill"><i style="width:${pct}%"></i></span>`;
+    li.innerHTML=`<span class="pos">${i+1}</span><span class="g">${g.name}<small>${g.min}-${g.max} players · ${launchLabel(g)}</small></span><span class="votes">${counts[g.id]} 🎉</span><span class="barfill"><i style="width:${pct}%"></i></span>`;
     rank.appendChild(li);
   });
 }
@@ -586,9 +590,9 @@ function renderHost(){
       ${artHTML(g,"")}
       <div class="hbody">
         <div class="hname">${g.name}</div>
-        <div class="hmeta"><span class="host-only">${packLabel(g)} · </span>👥 ${g.min}-${g.max} players</div>
+        <div class="hmeta">👥 ${g.min}-${g.max} players · 🎮 ${launchLabel(g)}</div>
         <p class="why">"${esc(f.why||"")}"</p>
-        <button class="thumb small" aria-pressed="${picked}">${picked?"👍 Sounds fun!":"👍 Thumbs up"}</button>
+        <button class="thumb small" aria-pressed="${picked}">${picked?"✅ I'm in!":"🎉 Let's play!"}</button>
       </div>
     </div>`;
   }).join("");

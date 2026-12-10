@@ -1,6 +1,6 @@
 # Lars' Bag Game Night: Jackbox Picker
 
-A one-page site where friends browse the 26 games in Jackbox Party Packs 2, 3, 4, 6, 8 and 9 (games with more than one version, like Fibbage, get one card) and give a thumbs up to the ones that sound fun. Votes are anonymous and save on their own. The page shows the group's favorites at the top.
+A one-page site where friends browse the 26 games in Jackbox Party Packs 2, 3, 4, 6, 8 and 9 (games with more than one version, like Fibbage, get one card) and hit 🎉 Let's play! on the ones that sound fun. Votes are anonymous and save on their own. The page shows the group's favorites at the top.
 
 It's built from two free pieces:
 
@@ -68,10 +68,10 @@ const HOST_FAVORITES = [
 
 The comment above that list has every game's id.
 
-**Version we'll play.** Fibbage, Quiplash and Trivia Murder Party each come in more than one version. Until you choose, their cards list the versions you own. Fill one in and the card shows "🎯 We'll play: ..." instead:
+**Version we'll play.** Fibbage, Quiplash and Trivia Murder Party each come in more than one version but get one card. Each card has a small 🎮 line showing which pack to launch. For these three it lists every pack they're in until you name the version you'll play. Then it shows that version and its pack, for example "Fibbage 4 · Pack 9":
 
 ```js
-const VERSION_TO_PLAY = { fib: "Fibbage 4", qp: "", tmp: "Trivia Murder Party 2" };
+const VERSION_TO_PLAY = { fib: "Fibbage 4", qp: "Quiplash 2", tmp: "Trivia Murder Party 2" };
 ```
 
 **Game images (optional).** Each card shows emoji art until you give it an image. To add one, make an `images` folder in the repo, upload your pictures (screenshots from the Xbox work well), and map them:
@@ -84,9 +84,9 @@ Landscape images (16:9) fit best.
 
 ## Host view
 
-Friends see the games, the vibe filters, "Only my picks" and "Most popular first". Packs and the player-count filter are hidden from them.
+Friends see the games, the vibe filters, "Only my picks" and "Most popular first". The filters for player count and pack are hidden from them.
 
-Add `?host` to the end of the link to see everything, including which pack each game and version is in and the filters for player count and pack:
-`https://YOUR-USERNAME.github.io/lars-bag-game-night/?host`
+Add `?host` to the end of the link to get those filters too:
+`https://ashleycnichols.github.io/lars-bag-game-night/?host`
 
 *This is a fan-made page and isn't affiliated with Jackbox Games.*
