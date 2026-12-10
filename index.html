@@ -6,30 +6,31 @@
 <title>Lars' Bag Game Night · Jackbox Picker</title>
 <style>
   :root{
-    --bg:#1b1033; --bg2:#26174a; --card:#2f1d5c; --ink:#fff7ea; --muted:#c9bde6;
-    --yellow:#ffd23f; --pink:#ff5d8f; --teal:#2ee6c5; --blue:#5aa9ff; --orange:#ff9f43;
+    /* Midnight Frost */
+    --bg:#0a1430; --bg2:#13204a; --card:#142552; --ink:#eef6ff; --muted:#a9bfdc;
+    --yellow:#ffd166; --pink:#ff7a90; --teal:#8fe3ff; --blue:#7fb2ff; --orange:#ffb870;
     --radius:18px;
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:"Trebuchet MS",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-    background:radial-gradient(circle at 15% 0%,#3a1f73 0,transparent 45%),radial-gradient(circle at 90% 10%,#5b1d5e 0,transparent 40%),var(--bg);
+    background:radial-gradient(circle at 15% 0%,#1d3a7a 0,transparent 45%),radial-gradient(circle at 90% 10%,#27295e 0,transparent 40%),linear-gradient(#0a1430,#0d1a3d);background-attachment:fixed;
     color:var(--ink);min-height:100vh;padding-bottom:110px}
   header{padding:36px 20px 18px;max-width:1180px;margin:0 auto}
   .kicker{font-size:.85rem;text-transform:uppercase;letter-spacing:2px;color:var(--teal);font-weight:800;margin-bottom:6px}
   h1{font-size:clamp(2rem,5vw,3.2rem);margin:0;letter-spacing:-.5px;line-height:1.05}
-  h1 .pop{color:var(--yellow);text-shadow:3px 3px 0 var(--pink)}
+  h1 .pop{color:#fff;text-shadow:0 0 16px rgba(143,227,255,.8),2px 2px 0 #4a7bd0}
   .lede{color:var(--muted);font-size:1.05rem;max-width:640px;margin:12px 0 0}
   .steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
   .step{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:7px 14px;font-size:.9rem}
   .step b{color:var(--yellow)}
 
-  .controls{position:sticky;top:0;z-index:5;background:rgba(27,16,51,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.08)}
+  .controls{position:sticky;top:0;z-index:5;background:rgba(10,20,48,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.08)}
   .controls-inner{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
   .group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .label{font-size:.78rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-right:2px}
   .chip{border:1.5px solid rgba(255,255,255,.22);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:.88rem;cursor:pointer;transition:.15s}
   .chip:hover{border-color:var(--yellow)}
-  .chip.on{background:var(--yellow);color:#22113f;border-color:var(--yellow);font-weight:700}
+  .chip.on{background:var(--yellow);color:#0a1430;border-color:var(--yellow);font-weight:700}
   .stepper{display:flex;align-items:center;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
   .stepper button{background:none;border:0;color:var(--ink);font-size:1.1rem;width:32px;height:32px;cursor:pointer}
   .stepper button:hover{background:rgba(255,255,255,.12)}
@@ -41,7 +42,7 @@
   .card{background:var(--card);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;
     box-shadow:0 8px 24px rgba(0,0,0,.25);border:2px solid transparent;transition:transform .15s,border-color .15s}
   .card:hover{transform:translateY(-3px)}
-  .card.picked{border-color:var(--yellow);box-shadow:0 0 0 4px rgba(255,210,63,.18),0 8px 24px rgba(0,0,0,.25)}
+  .card.picked{border-color:var(--yellow);box-shadow:0 0 0 4px rgba(255,209,102,.18),0 8px 24px rgba(0,0,0,.25)}
   .art{position:relative;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;overflow:hidden}
   .art .e1{font-size:4.2rem;filter:drop-shadow(0 6px 0 rgba(0,0,0,.18));transform:rotate(-8deg)}
   .art .e2{font-size:2.4rem;position:absolute;right:16%;bottom:14%;transform:rotate(12deg);filter:drop-shadow(0 4px 0 rgba(0,0,0,.18))}
@@ -62,10 +63,10 @@
   .thumb{margin-top:8px;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:800;font-size:.98rem;cursor:pointer;
     background:rgba(255,255,255,.1);color:var(--ink);transition:.15s}
   .thumb:hover{background:rgba(255,255,255,.18)}
-  .picked .thumb{background:var(--yellow);color:#22113f}
+  .picked .thumb{background:var(--yellow);color:#0a1430}
   .empty{text-align:center;color:var(--muted);padding:40px 0}
 
-  .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(19,10,38,.96);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.1)}
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(8,15,36,.96);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.1)}
   .bar-inner{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .bar .mine{font-weight:700;flex:1;min-width:150px}
   .bar .mine #myCount{color:var(--yellow);font-size:1.2rem}
@@ -80,7 +81,7 @@
   .sheet{background:var(--bg2);border-radius:20px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
   .sheet h2{margin:0 0 6px}
   .sheet p{color:var(--muted);margin:0 0 12px;line-height:1.45}
-  textarea{width:100%;min-height:130px;background:#120a26;color:var(--ink);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px;font:inherit;font-size:.92rem;resize:vertical}
+  textarea{width:100%;min-height:130px;background:#081029;color:var(--ink);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px;font:inherit;font-size:.92rem;resize:vertical}
   .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
   .toast{color:var(--teal);font-weight:700;margin-right:auto;align-self:center;min-height:1em}
   .rank{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
@@ -111,19 +112,19 @@
   .rank .barfill{grid-column:2/4;height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}
   .rank .barfill i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--yellow))}
   .faves .empty-note{color:var(--muted);font-size:.9rem;margin:0}
-  .groupcount{position:absolute;top:10px;left:10px;background:var(--yellow);color:#22113f;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:800}
+  .groupcount{position:absolute;top:10px;left:10px;background:var(--yellow);color:#0a1430;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:800}
   @media (max-width:640px){ .controls{position:static} .bar .mine span#myCount{font-size:1rem} }
 
   .art.has-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .art .pack,.art .groupcount,.art .favebadge{z-index:2}
-  .favebadge{position:absolute;bottom:10px;left:10px;background:#fff;color:#22113f;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:800}
+  .favebadge{position:absolute;bottom:10px;left:10px;background:#fff;color:#0a1430;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:800}
   .versions{font-size:.84rem;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;color:var(--ink)}
   .versions ul{margin:5px 0 0;padding-left:18px;color:var(--muted)}
   .versions li span{font-size:.74rem;background:rgba(255,255,255,.1);border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
   .host{max-width:1180px;margin:0 auto;padding:6px 20px 14px}
   .host h2{margin:0 0 10px;font-size:1.15rem}
   .host-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-  .hostcard{display:grid;grid-template-columns:130px 1fr;background:linear-gradient(135deg,rgba(255,210,63,.14),rgba(255,93,143,.12));border:1.5px solid rgba(255,210,63,.45);border-radius:16px;overflow:hidden}
+  .hostcard{display:grid;grid-template-columns:130px 1fr;background:linear-gradient(135deg,rgba(143,227,255,.12),rgba(255,209,102,.10));border:1.5px solid rgba(143,227,255,.4);border-radius:16px;overflow:hidden}
   .hostcard.picked{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,210,63,.2)}
   .hostcard .art{aspect-ratio:auto;height:100%;min-height:130px}
   .hostcard .art .e1{font-size:3rem}
@@ -133,7 +134,7 @@
   .hmeta{font-size:.78rem;color:var(--muted)}
   .why{margin:4px 0 6px;font-style:italic;line-height:1.4;font-size:.92rem}
   .thumb.small{margin-top:auto;padding:7px;font-size:.88rem}
-  .hostcard.picked .thumb{background:var(--yellow);color:#22113f}
+  .hostcard.picked .thumb{background:var(--yellow);color:#0a1430}
   @media (max-width:420px){ .hostcard{grid-template-columns:96px 1fr} }
   body:not(.host-view) .host-only{display:none !important}
   .hostbanner{display:none}
@@ -147,6 +148,26 @@
   .host-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
   .grid .art{aspect-ratio:2/1}
   .grid .art .e1{font-size:3.6rem}
+
+  /* ---- winter decor: falling snow + twinkle lights ---- */
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.5;
+    background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90px 120px,#fff 50%,transparent 51%),radial-gradient(2.5px 2.5px at 160px 60px,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 230px 170px,#fff 50%,transparent 51%),radial-gradient(2px 2px at 300px 90px,#fff 50%,transparent 51%);
+    background-size:320px 220px;animation:snow 40s linear infinite}
+  @keyframes snow{to{background-position:0 880px}}
+  .lights{position:relative;height:30px;margin:-30px 0 12px calc(50% - 50vw);width:100vw;overflow:hidden}
+  html,body{overflow-x:hidden}
+  .lights::before,.lights::after{content:"";position:absolute;inset:0;background-repeat:repeat-x}
+  .lights::before{ /* wire + gold and ice-blue bulbs */
+    background-image:radial-gradient(circle at 12px 16px,#ffd166 5px,rgba(255,209,102,.35) 6px,transparent 11px),radial-gradient(circle at 60px 16px,#8fe3ff 5px,rgba(143,227,255,.35) 6px,transparent 11px),
+      linear-gradient(transparent 9px,rgba(200,220,255,.28) 9px,rgba(200,220,255,.28) 10px,transparent 10px);
+    background-size:96px 30px,96px 30px,100% 30px;
+    animation:twinkle 2.6s ease-in-out infinite}
+  .lights::after{ /* silver and soft pink bulbs, twinkling out of step */
+    background-image:radial-gradient(circle at 36px 20px,#e8f1ff 5px,rgba(232,241,255,.35) 6px,transparent 11px),radial-gradient(circle at 84px 20px,#ff9db0 5px,rgba(255,157,176,.35) 6px,transparent 11px);
+    background-size:96px 30px,96px 30px;
+    animation:twinkle 2.6s ease-in-out 1.3s infinite}
+  @keyframes twinkle{0%,100%{opacity:1}50%{opacity:.45}}
+  @media (prefers-reduced-motion:reduce){ body::before,.lights::before,.lights::after{animation:none} }
   .setup{max-width:1180px;margin:0 auto 6px;padding:0 20px}
   .setup div{background:rgba(255,159,67,.14);border:1px solid rgba(255,159,67,.4);border-radius:14px;padding:10px 14px;font-size:.9rem;color:#ffd9b3}
 </style>
@@ -154,6 +175,7 @@
 <body>
 
 <header>
+  <div class="lights" aria-hidden="true"></div>
   <div class="kicker">🎉 Jackbox picker</div>
   <h1>Lars' Bag <span class="pop">Game Night</span></h1>
   <p class="lede">Hit 🎉 Let's play! on every game that sounds fun. Votes are anonymous and save automatically. We'll play whatever the group likes most.</p>
