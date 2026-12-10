@@ -157,13 +157,13 @@
   .lights{position:relative;height:30px;margin:-30px 0 12px calc(50% - 50vw);width:100vw;overflow:hidden}
   html,body{overflow-x:hidden}
   .lights::before,.lights::after{content:"";position:absolute;inset:0;background-repeat:repeat-x}
-  .lights::before{ /* wire + gold and ice-blue bulbs */
-    background-image:radial-gradient(circle at 12px 16px,#ffd166 5px,rgba(255,209,102,.35) 6px,transparent 11px),radial-gradient(circle at 60px 16px,#8fe3ff 5px,rgba(143,227,255,.35) 6px,transparent 11px),
+  .lights::before{ /* wire + aurora teal and ice-blue bulbs */
+    background-image:radial-gradient(circle at 12px 16px,#5ff5d2 5px,rgba(95,245,210,.35) 6px,transparent 11px),radial-gradient(circle at 60px 16px,#6fc8ff 5px,rgba(111,200,255,.35) 6px,transparent 11px),
       linear-gradient(transparent 9px,rgba(200,220,255,.28) 9px,rgba(200,220,255,.28) 10px,transparent 10px);
     background-size:96px 30px,96px 30px,100% 30px;
     animation:twinkle 2.6s ease-in-out infinite}
-  .lights::after{ /* silver and soft pink bulbs, twinkling out of step */
-    background-image:radial-gradient(circle at 36px 20px,#e8f1ff 5px,rgba(232,241,255,.35) 6px,transparent 11px),radial-gradient(circle at 84px 20px,#ff9db0 5px,rgba(255,157,176,.35) 6px,transparent 11px);
+  .lights::after{ /* violet and pink bulbs, twinkling out of step */
+    background-image:radial-gradient(circle at 36px 20px,#b28bff 5px,rgba(178,139,255,.35) 6px,transparent 11px),radial-gradient(circle at 84px 20px,#ff8fd0 5px,rgba(255,143,208,.35) 6px,transparent 11px);
     background-size:96px 30px,96px 30px;
     animation:twinkle 2.6s ease-in-out 1.3s infinite}
   @keyframes twinkle{0%,100%{opacity:1}50%{opacity:.45}}
