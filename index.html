@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lars' Bag Game Night · Jackbox Picker</title>
+<style>
+  :root{
+    --bg:#1b1033; --bg2:#26174a; --card:#2f1d5c; --ink:#fff7ea; --muted:#c9bde6;
+    --yellow:#ffd23f; --pink:#ff5d8f; --teal:#2ee6c5; --blue:#5aa9ff; --orange:#ff9f43;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Trebuchet MS",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:radial-gradient(circle at 15% 0%,#3a1f73 0,transparent 45%),radial-gradient(circle at 90% 10%,#5b1d5e 0,transparent 40%),var(--bg);
+    color:var(--ink);min-height:100vh;padding-bottom:110px}
+  header{padding:36px 20px 18px;max-width:1180px;margin:0 auto}
+  .kicker{font-size:.85rem;text-transform:uppercase;letter-spacing:2px;color:var(--teal);font-weight:800;margin-bottom:6px}
+  h1{font-size:clamp(2rem,5vw,3.2rem);margin:0;letter-spacing:-.5px;line-height:1.05}
+  h1 .pop{color:var(--yellow);text-shadow:3px 3px 0 var(--pink)}
+  .lede{color:var(--muted);font-size:1.05rem;max-width:640px;margin:12px 0 0}
+  .steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .step{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:7px 14px;font-size:.9rem}
+  .step b{color:var(--yellow)}
+
+  .controls{position:sticky;top:0;z-index:5;background:rgba(27,16,51,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.08)}
+  .controls-inner{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+  .group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .label{font-size:.78rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-right:2px}
+  .chip{border:1.5px solid rgba(255,255,255,.22);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:.88rem;cursor:pointer;transition:.15s}
+  .chip:hover{border-color:var(--yellow)}
+  .chip.on{background:var(--yellow);color:#22113f;border-color:var(--yellow);font-weight:700}
+  .stepper{display:flex;align-items:center;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
+  .stepper button{background:none;border:0;color:var(--ink);font-size:1.1rem;width:32px;height:32px;cursor:pointer}
+  .stepper button:hover{background:rgba(255,255,255,.12)}
+  .stepper span{min-width:64px;text-align:center;font-weight:700;font-size:.92rem}
+
+  main{max-width:1180px;margin:0 auto;padding:22px 20px}
+  .count{color:var(--muted);font-size:.92rem;margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+  .card{background:var(--card);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);border:2px solid transparent;transition:transform .15s,border-color .15s}
+  .card:hover{transform:translateY(-3px)}
+  .card.picked{border-color:var(--yellow);box-shadow:0 0 0 4px rgba(255,210,63,.18),0 8px 24px rgba(0,0,0,.25)}
+  .art{position:relative;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .art .e1{font-size:4.2rem;filter:drop-shadow(0 6px 0 rgba(0,0,0,.18));transform:rotate(-8deg)}
+  .art .e2{font-size:2.4rem;position:absolute;right:16%;bottom:14%;transform:rotate(12deg);filter:drop-shadow(0 4px 0 rgba(0,0,0,.18))}
+  .art .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.18) 1.5px,transparent 1.5px);background-size:16px 16px;opacity:.6}
+  .pack{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.38);border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:700;letter-spacing:.5px}
+  .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:9px;flex:1}
+  .name{font-size:1.22rem;font-weight:800;margin:0}
+  .desc{color:var(--muted);font-size:.93rem;line-height:1.42;margin:0}
+  .note{font-size:.82rem;background:rgba(255,159,67,.14);border-left:3px solid var(--orange);padding:6px 9px;border-radius:6px;color:#ffd9b3}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+  .tag{font-size:.78rem;padding:3px 9px;border-radius:999px;font-weight:700}
+  .tag.players{background:rgba(255,255,255,.12)}
+  .tag.v-competitive{background:var(--pink);color:#2b0b1c}
+  .tag.v-collab{background:var(--teal);color:#062b25}
+  .tag.v-quiz{background:var(--blue);color:#071a33}
+  .tag.v-social{background:var(--orange);color:#2e1500}
+  .tag.style{background:transparent;border:1px solid rgba(255,255,255,.25);font-weight:600}
+  .thumb{margin-top:8px;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:800;font-size:.98rem;cursor:pointer;
+    background:rgba(255,255,255,.1);color:var(--ink);transition:.15s}
+  .thumb:hover{background:rgba(255,255,255,.18)}
+  .picked .thumb{background:var(--yellow);color:#22113f}
+  .empty{text-align:center;color:var(--muted);padding:40px 0}
+
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(19,10,38,.96);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.1)}
+  .bar-inner{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .bar .mine{font-weight:700;flex:1;min-width:150px}
+  .bar .mine #myCount{color:var(--yellow);font-size:1.2rem}
+  .btn{border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer}
+  .btn.primary{background:var(--pink);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:rgba(255,255,255,.1);color:var(--ink)}
+  .btn.ghost:hover{background:rgba(255,255,255,.18)}
+
+  .modal{position:fixed;inset:0;background:rgba(8,4,18,.7);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+  .modal.open{display:flex}
+  .sheet{background:var(--bg2);border-radius:20px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .sheet h2{margin:0 0 6px}
+  .sheet p{color:var(--muted);margin:0 0 12px;line-height:1.45}
+  textarea{width:100%;min-height:130px;background:#120a26;color:var(--ink);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px;font:inherit;font-size:.92rem;resize:vertical}
+  .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+  .toast{color:var(--teal);font-weight:700;margin-right:auto;align-self:center;min-height:1em}
+  .rank{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
+  .rank li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:12px;padding:8px 12px}
+  .rank .pos{font-weight:800;color:var(--yellow);text-align:center}
+  .rank .g small{display:block;color:var(--muted);font-size:.8rem}
+  .rank .votes{font-weight:800}
+  .rank .barfill{grid-column:2/4;height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+  .rank .barfill i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--yellow))}
+  footer{max-width:1180px;margin:10px auto 0;padding:0 20px;color:var(--muted);font-size:.8rem}
+
+  .status{font-size:.85rem;color:var(--muted)}
+  .status.ok{color:var(--teal)}
+  .status.warn{color:var(--orange)}
+  .faves{max-width:1180px;margin:0 auto;padding:6px 20px 0}
+  .faves-box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px 16px}
+  .faves-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .faves-head h2{margin:0;font-size:1.15rem}
+  .faves-head .sub{color:var(--muted);font-size:.85rem;flex:1}
+  .mini{border:0;background:rgba(255,255,255,.1);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:.82rem;cursor:pointer}
+  .mini:hover{background:rgba(255,255,255,.18)}
+  .rank{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+  .rank li{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;background:rgba(0,0,0,.18);border-radius:12px;padding:8px 12px}
+  .rank .pos{font-weight:800;color:var(--yellow);text-align:center}
+  .rank .g{font-weight:700}
+  .rank .g small{display:block;color:var(--muted);font-size:.76rem;font-weight:400}
+  .rank .votes{font-weight:800}
+  .rank .barfill{grid-column:2/4;height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}
+  .rank .barfill i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--yellow))}
+  .faves .empty-note{color:var(--muted);font-size:.9rem;margin:0}
+  .groupcount{position:absolute;top:10px;right:10px;background:var(--yellow);color:#22113f;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:800}
+  @media (max-width:640px){ .controls{position:static} .bar .mine span#myCount{font-size:1rem} }
+
+  .art.has-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .art .pack,.art .groupcount,.art .favebadge{z-index:2}
+  .favebadge{position:absolute;bottom:10px;left:10px;background:#fff;color:#22113f;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:800}
+  .versions{font-size:.84rem;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;color:var(--ink)}
+  .versions ul{margin:5px 0 0;padding-left:18px;color:var(--muted)}
+  .versions li span{font-size:.74rem;background:rgba(255,255,255,.1);border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+  .host{max-width:1180px;margin:0 auto;padding:6px 20px 14px}
+  .host h2{margin:0 0 10px;font-size:1.15rem}
+  .host-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .hostcard{display:grid;grid-template-columns:130px 1fr;background:linear-gradient(135deg,rgba(255,210,63,.14),rgba(255,93,143,.12));border:1.5px solid rgba(255,210,63,.45);border-radius:16px;overflow:hidden}
+  .hostcard.picked{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(255,210,63,.2)}
+  .hostcard .art{aspect-ratio:auto;height:100%;min-height:130px}
+  .hostcard .art .e1{font-size:3rem}
+  .hostcard .art .e2{font-size:1.7rem;right:10%;bottom:12%}
+  .hbody{padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+  .hname{font-weight:800;font-size:1.08rem}
+  .hmeta{font-size:.78rem;color:var(--muted)}
+  .why{margin:4px 0 6px;font-style:italic;line-height:1.4;font-size:.92rem}
+  .thumb.small{margin-top:auto;padding:7px;font-size:.88rem}
+  .hostcard.picked .thumb{background:var(--yellow);color:#22113f}
+  @media (max-width:420px){ .hostcard{grid-template-columns:96px 1fr} }
+  body:not(.host-view) .host-only{display:none !important}
+  .hostbanner{display:none}
+  body.host-view .hostbanner{display:block;max-width:1180px;margin:0 auto 8px;padding:0 20px;color:var(--teal);font-size:.85rem;font-weight:700}
+  .setup{max-width:1180px;margin:0 auto 6px;padding:0 20px}
+  .setup div{background:rgba(255,159,67,.14);border:1px solid rgba(255,159,67,.4);border-radius:14px;padding:10px 14px;font-size:.9rem;color:#ffd9b3}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">🎉 Jackbox picker</div>
+  <h1>Lars' Bag <span class="pop">Game Night</span></h1>
+  <p class="lede">Give a thumbs up to every game that sounds fun. Votes are anonymous and save automatically. We'll play whatever the group likes most.</p>
+  <div class="steps">
+    <div class="step"><b>1.</b> Browse the games</div>
+    <div class="step"><b>2.</b> Thumbs up the fun ones</div>
+    <div class="step"><b>3.</b> That's it. Change your mind any time.</div>
+  </div>
+</header>
+
+<div class="hostbanner">🔧 Host view: packs and the player and pack filters are visible only to you.</div>
+<div class="setup" id="setupNote" hidden><div>⚙️ <b>Host setup needed:</b> voting isn't connected to a Google Form yet, so thumbs ups are only saved on this device. See the README for the 10-minute setup.</div></div>
+
+<section class="host" id="hostSection" hidden aria-labelledby="hostTitle">
+  <h2 id="hostTitle">⭐ Host's favorites</h2>
+  <div class="host-grid" id="hostGrid"></div>
+</section>
+
+<section class="faves" aria-labelledby="favesTitle">
+  <div class="faves-box">
+    <div class="faves-head">
+      <h2 id="favesTitle">🏆 Group favorites</h2>
+      <span class="sub" id="favesSub">Loading votes...</span>
+      <button class="mini" id="refresh">↻ Refresh</button>
+    </div>
+    <ol class="rank" id="rank"></ol>
+  </div>
+</section>
+
+<div class="controls">
+  <div class="controls-inner">
+    <div class="group host-only">
+      <span class="label">Players</span>
+      <div class="stepper">
+        <button id="pMinus" aria-label="Fewer players">−</button>
+        <span id="pVal">Any</span>
+        <button id="pPlus" aria-label="More players">+</button>
+      </div>
+    </div>
+    <div class="group" id="vibeFilters"><span class="label">Vibe</span></div>
+    <div class="group host-only" id="packFilters"><span class="label">Pack</span></div>
+    <div class="group">
+      <button class="chip" id="onlyMine">👍 Only my picks</button>
+      <button class="chip" id="sortPop">🔥 Most popular first</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <p class="count" id="count"></p>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>Fan-made picker for Lars' Bag Game Night. Not affiliated with Jackbox Games. Game names belong to their owners. Votes are anonymous: each browser gets a random ID so changing your picks replaces your old vote instead of adding a new one.</footer>
+
+<div class="bar">
+  <div class="bar-inner">
+    <div class="mine"><span id="myCount">0</span> <span id="myWord">games</span> picked by you</div>
+    <span class="status" id="status"></span>
+    <button class="btn ghost" id="clearPicks">Clear my picks</button>
+  </div>
+</div>
+
+<script>
+/* ================== HOST SETUP (see README) ==================
+   1. FORM_PREFILL_LINK: your Google Form's pre-filled link, made with
+      "voter" typed in the first question and "picks" in the second.
+   2. SHEET_CSV_URL: the responses sheet, published to the web as CSV.
+   Leave them blank and the page still works, but votes stay on each device. */
+const FORM_PREFILL_LINK = "";
+const SHEET_CSV_URL = "";
+
+/* ================== HOST'S FAVORITES ==================
+   Add a line per favorite: the game's id and why you love it.
+   Shows up at the top of the page in this order. Game ids:
+   fib Fibbage · qp Quiplash · tmp Trivia Murder Party
+   ear Earwax · bid Bidiots · bomb Bomb Corp.
+   gsp Guesspionage · tko Tee K.O. · fake Fakin' It
+   sti Survive the Internet · msm Monster Seeking Monster · brk Bracketeering · civ Civic Doodle
+   rm Role Models · jb Joke Boat · dict Dictionarium · ptb Push The Button
+   dra Drawful Animate · wheel Wheel of Enormous Proportions · job Job Job · poll The Poll Mine · wd Weapons Drawn
+   room Roomerang · junk Junktopia · nons Nonsensory · qx Quixort                          */
+const HOST_FAVORITES = [
+  // { game: "tmp", why: "The final escape round gets everyone screaming." },
+];
+
+/* ================== VERSION WE'LL PLAY ==================
+   For games with several versions, name the one you'll play.
+   Leave blank to just list the versions.                     */
+const VERSION_TO_PLAY = {
+  fib: "",   // e.g. "Fibbage 4"
+  qp:  "",   // e.g. "Quiplash 2"
+  tmp: "",   // e.g. "Trivia Murder Party 2"
+};
+
+/* ================== GAME IMAGES (optional) ==================
+   Put image files in an "images" folder in your GitHub repo, then
+   map game ids to them. Any game without one keeps its emoji art.  */
+const GAME_IMAGES = {
+  // tmp: "images/trivia-murder-party.jpg",
+};
+/* ============================================================= */
+
+const PACKS = {
+  pp2:{label:"Pack 2", hue:["#ff7a59","#ffb347"]},
+  pp3:{label:"Pack 3", hue:["#7b5cff","#c56bff"]},
+  pp4:{label:"Pack 4", hue:["#16b6a3","#5ee0c1"]},
+  pp6:{label:"Pack 6", hue:["#e2365b","#ff7aa2"]},
+  pp8:{label:"Pack 8", hue:["#2f7bff","#62c3ff"]},
+  pp9:{label:"Pack 9", hue:["#f0a500","#ffd23f"]}
+};
+const VIBES = {
+  competitive:"Competitive",
+  collab:"Collab",
+  quiz:"Quiz",
+  social:"Social / bluffing"
+};
+
+// id, name, pack, min, max, vibes, style, emoji pair, description, optional note
+const GAMES = [
+  // Games with more than one version: one card each, versions listed
+  {id:"fib",  name:"Fibbage", packs:["pp2","pp4","pp9"], min:2, max:8, vibes:["competitive","quiz","social"], style:"Bluffing", e:["🤥","❓"],
+   desc:"Weird trivia question, blank answer. Everyone writes a fake answer to fool the others, then tries to spot the real one.",
+   versions:[{name:"Fibbage 2", pack:"pp2"},{name:"Fibbage 3 + Enough About You (true facts about the players)", pack:"pp4"},{name:"Fibbage 4 (video questions, new final round)", pack:"pp9"}]},
+  {id:"qp",   name:"Quiplash", packs:["pp2","pp3"], min:3, max:8, vibes:["competitive"], style:"Writing", e:["💬","😂"],
+   desc:"Two players answer the same prompt head to head and everyone votes for the funnier line.",
+   versions:[{name:"Quiplash XL", pack:"pp2"},{name:"Quiplash 2 (final round where everyone answers the same prompt)", pack:"pp3"}]},
+  {id:"tmp",  name:"Trivia Murder Party", packs:["pp3","pp6"], min:1, max:8, vibes:["competitive","quiz"], style:"Trivia", e:["🔪","🧠"],
+   desc:"A killer host runs a trivia night. Get a question wrong and you face a deadly mini-game. The last round is a race to escape.",
+   versions:[{name:"Trivia Murder Party", pack:"pp3"},{name:"Trivia Murder Party 2 (new mini-games, more ways back from the dead)", pack:"pp6"}]},
+
+  // Party Pack 2
+  {id:"ear",  name:"Earwax", pack:"pp2", min:3, max:8, vibes:["competitive"], style:"Sound effects", e:["👂","📯"],
+   desc:"Answer each prompt with a combo of two sound effects. The funniest noise wins the round."},
+  {id:"bid",  name:"Bidiots", pack:"pp2", min:3, max:6, vibes:["competitive"], style:"Drawing + auction", e:["🖼️","💰"],
+   desc:"Draw art from prompts, then bid on everyone's doodles at auction. Each player gets secret tips on which ones are worth money."},
+  {id:"bomb", name:"Bomb Corp.", pack:"pp2", min:1, max:4, vibes:["collab"], style:"Puzzle", e:["💣","🧰"],
+   desc:"Work together at an office job that keeps involving bombs. Each person holds different instructions, so you talk it through to defuse them.",
+   note:"Small group only (max 4). Timed puzzles can feel tough with stream lag."},
+
+  // Party Pack 3
+  {id:"gsp",  name:"Guesspionage", pack:"pp3", min:3, max:8, vibes:["competitive","quiz"], style:"Guessing", e:["🕵️","📊"],
+   desc:"Guess what percentage of people do odd things, like who has cried at a cartoon. Others bet on whether you went too high or too low."},
+  {id:"tko",  name:"Tee K.O.", pack:"pp3", min:3, max:8, vibes:["competitive"], style:"Drawing + writing", e:["👕","🥊"],
+   desc:"Draw pictures and write slogans, then mix and match them into T-shirts that battle for votes."},
+  {id:"fake", name:"Fakin' It", pack:"pp3", min:3, max:6, vibes:["social"], style:"Bluffing", e:["🙋","🎭"],
+   desc:"Everyone gets a task, like raising a hand if they've done something, except one faker who doesn't know the task. Catch them.",
+   note:"Built for being in the same room. Only works remotely if everyone has their camera on."},
+
+  // Party Pack 4
+  {id:"sti",  name:"Survive the Internet", pack:"pp4", min:3, max:8, vibes:["competitive"], style:"Writing", e:["📱","🔥"],
+   desc:"Answer an innocent question, then another player twists your answer into the most out-of-context online post they can."},
+  {id:"msm",  name:"Monster Seeking Monster", pack:"pp4", min:3, max:7, vibes:["competitive","social"], style:"Chat + strategy", e:["👹","💌"],
+   desc:"A dating game told through text messages. Each player is a secret monster with a special power, trying to land the most dates."},
+  {id:"brk",  name:"Bracketeering", pack:"pp4", min:3, max:16, vibes:["competitive"], style:"Writing + betting", e:["🏆","🗳️"],
+   desc:"Write answers to prompts and they go into a tournament bracket. Bet on which ones will win each matchup. Good for big groups."},
+  {id:"civ",  name:"Civic Doodle", pack:"pp4", min:3, max:8, vibes:["competitive"], style:"Drawing", e:["🎨","🏙️"],
+   desc:"Two people add to the same town mural at a time, and the crowd votes on whose addition is better."},
+
+  // Party Pack 6
+  {id:"rm",   name:"Role Models", pack:"pp6", min:3, max:6, vibes:["social"], style:"Personality", e:["🪞","🏷️"],
+   desc:"Everyone decides which player fits which role, like which character in a TV show each of you would be. Then you find out what the group thinks of you."},
+  {id:"jb",   name:"Joke Boat", pack:"pp6", min:3, max:8, vibes:["competitive"], style:"Writing", e:["🚢","🎙️"],
+   desc:"You're a comedian on a cruise ship. Build one-liners from word lists, then perform them for votes."},
+  {id:"dict", name:"Dictionarium", pack:"pp6", min:3, max:8, vibes:["competitive"], style:"Writing", e:["📖","🤪"],
+   desc:"Make up definitions for nonsense words, then synonyms, then use them in a sentence. Funniest entries win."},
+  {id:"ptb",  name:"Push The Button", pack:"pp6", min:4, max:10, vibes:["social","collab"], style:"Hidden roles", e:["👽","🔴"],
+   desc:"A spaceship crew with hidden aliens on board. Humans run tests and vote to find the aliens before the clock runs out."},
+
+  // Party Pack 8
+  {id:"dra",  name:"Drawful Animate", pack:"pp8", min:3, max:10, vibes:["competitive","social"], style:"Drawing + bluffing", e:["✏️","🎞️"],
+   desc:"Draw a two-frame looping animation of a weird prompt. Everyone else writes fake titles, then tries to pick the real one."},
+  {id:"wheel",name:"The Wheel of Enormous Proportions", pack:"pp8", min:2, max:8, vibes:["competitive","quiz"], style:"Trivia + luck", e:["🎡","🔮"],
+   desc:"Answer trivia to win slices of a giant wheel, then spin it for points. The winner gets a question answered by the all-knowing Wheel."},
+  {id:"job",  name:"Job Job", pack:"pp8", min:3, max:10, vibes:["competitive"], style:"Writing", e:["💼","✂️"],
+   desc:"A job interview game. Build your answers to interview questions using words other players wrote earlier."},
+  {id:"poll", name:"The Poll Mine", pack:"pp8", min:2, max:10, vibes:["collab","social"], style:"Teams + guessing", e:["⛏️","📋"],
+   desc:"Split into teams. Everyone ranks answers to a question, then your team guesses how the whole group voted. How well do you know each other?"},
+  {id:"wd",   name:"Weapons Drawn", pack:"pp8", min:4, max:8, vibes:["social"], style:"Drawing + deduction", e:["🖍️","🔎"],
+   desc:"Everyone is both murderer and detective. Hide a letter of your name in your drawings of a weapon, then solve the others' murders."},
+
+  // Party Pack 9
+  {id:"room", name:"Roomerang", pack:"pp9", min:4, max:9, vibes:["social","competitive"], style:"Role-play", e:["🏠","📸"],
+   desc:"A reality TV show. Play a character, answer prompts in role, and try not to get voted out of the house."},
+  {id:"junk", name:"Junktopia", pack:"pp9", min:3, max:8, vibes:["competitive"], style:"Writing", e:["🐸","🏺"],
+   desc:"A wizard turned you into a frog. Write backstories for strange objects and get them appraised. The most valuable stash wins."},
+  {id:"nons", name:"Nonsensory", pack:"pp9", min:3, max:8, vibes:["competitive","social"], style:"Drawing + guessing", e:["🔢","🎨"],
+   desc:"Draw or write something to match a prompt on a silly scale, like how scary on a 1 to 10. Others guess where on the scale you were aiming."},
+  {id:"qx",   name:"Quixort", pack:"pp9", min:1, max:10, vibes:["collab","quiz"], style:"Team trivia", e:["🧱","🔀"],
+   desc:"A trivia sorting game. Work with your team to put falling answers in the right order before they hit the floor.",
+   note:"Fast-paced. Turn on extended timers since it suffers most from stream delay."}
+];
+
+
+
+// Host view: add ?host to the link to see packs and the player/pack filters
+const HOST_VIEW = new URLSearchParams(location.search).has("host");
+if(HOST_VIEW) document.body.classList.add("host-view");
+
+const LS_KEY = "jackbox-picks-v1";
+const ID_KEY = "jackbox-voter-id";
+const VALID = new Set(GAMES.map(g=>g.id));
+const packsOf = g => g.packs || [g.pack];
+const packLabel = g => { const ps=packsOf(g); return ps.length===1 ? PACKS[ps[0]].label : "Packs " + ps.map(k=>PACKS[k].label.replace("Pack ","")).join(" · "); };
+const GAME_BY_ID = Object.fromEntries(GAMES.map(g=>[g.id,g]));
+const FAVES = HOST_FAVORITES.filter(f=>f && GAME_BY_ID[f.game]);
+const FAVE_IDS = new Set(FAVES.map(f=>f.game));
+function esc(t){ return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function artHTML(g, extra){
+  const ps=packsOf(g); const a=PACKS[ps[0]].hue[0], b=PACKS[ps[ps.length-1]].hue[1];
+  const img=GAME_IMAGES[g.id];
+  if(img) return `<div class="art has-img" style="background:linear-gradient(135deg,${a},${b})"><img src="${esc(img)}" alt="${esc(g.name)}" loading="lazy">${extra||""}</div>`;
+  return `<div class="art" style="background:linear-gradient(135deg,${a},${b})"><div class="dots"></div>${extra||""}<span class="e1" aria-hidden="true">${g.e[0]}</span><span class="e2" aria-hidden="true">${g.e[1]}</span></div>`;
+}
+
+let picks = new Set();
+try{ const raw = localStorage.getItem(LS_KEY); if(raw) picks = new Set(JSON.parse(raw).filter(id=>VALID.has(id))); }catch(e){}
+function saveLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify([...picks])); }catch(e){} }
+
+let voterId = null;
+try{ voterId = localStorage.getItem(ID_KEY); }catch(e){}
+if(!voterId){
+  voterId = "v" + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+  try{ localStorage.setItem(ID_KEY, voterId); }catch(e){}
+}
+
+// ---------- Google Form wiring ----------
+function parseForm(link){
+  try{
+    const u = new URL(link);
+    const m = u.pathname.match(/\/forms\/d\/e\/([^/]+)\//);
+    if(!m) return null;
+    let voterEntry=null, picksEntry=null;
+    const entries=[];
+    u.searchParams.forEach((v,k)=>{
+      if(!k.startsWith("entry.")) return;
+      entries.push(k);
+      const val=v.trim().toLowerCase();
+      if(val==="voter") voterEntry=k;
+      if(val==="picks") picksEntry=k;
+    });
+    if(!voterEntry && entries[0]) voterEntry=entries[0];
+    if(!picksEntry && entries[1]) picksEntry=entries[1];
+    if(!voterEntry || !picksEntry) return null;
+    return { action:`https://docs.google.com/forms/d/e/${m[1]}/formResponse`, voterEntry, picksEntry };
+  }catch(e){ return null; }
+}
+const FORM = FORM_PREFILL_LINK ? parseForm(FORM_PREFILL_LINK) : null;
+const CONNECTED = !!FORM;
+if(!CONNECTED) document.getElementById("setupNote").hidden = false;
+
+const statusEl = document.getElementById("status");
+function setStatus(text, cls){ statusEl.textContent=text; statusEl.className="status"+(cls?" "+cls:""); }
+
+let sendTimer=null;
+function queueSend(){
+  if(!CONNECTED){ setStatus("Saved on this device", ""); return; }
+  setStatus("Saving...", "");
+  clearTimeout(sendTimer);
+  sendTimer = setTimeout(sendVote, 1200);
+}
+async function sendVote(){
+  const body = new URLSearchParams();
+  body.set(FORM.voterEntry, voterId);
+  // "none" keeps a cleared ballot distinct from an empty field
+  body.set(FORM.picksEntry, picks.size ? [...picks].join(" ") : "none");
+  try{
+    await fetch(FORM.action, { method:"POST", mode:"no-cors", body });
+    setStatus("✓ Vote saved", "ok");
+    // fold my own vote into the tally right away, the sheet catches up later
+    if(groupBallots) { groupBallots.set(voterId, new Set(picks)); renderAll(); }
+  }catch(e){
+    setStatus("Couldn't save. Check your connection and try again.", "warn");
+  }
+}
+
+// ---------- Tally from the published sheet ----------
+let groupBallots = null; // Map voterId -> Set(gameIds)
+
+function parseCSV(text){
+  const rows=[]; let row=[], cell="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q=false; }
+      else cell+=c;
+    }else{
+      if(c==='"') q=true;
+      else if(c===','){ row.push(cell); cell=""; }
+      else if(c==='\n'){ row.push(cell); rows.push(row); row=[]; cell=""; }
+      else if(c!=='\r') cell+=c;
+    }
+  }
+  if(cell!=="" || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+
+async function loadTally(){
+  const sub=document.getElementById("favesSub");
+  if(!SHEET_CSV_URL){
+    groupBallots = new Map(picks.size ? [[voterId,new Set(picks)]] : []);
+    sub.textContent = "Showing only your picks until the host connects the sheet.";
+    renderAll(); return;
+  }
+  sub.textContent = "Loading votes...";
+  try{
+    const res = await fetch(SHEET_CSV_URL + (SHEET_CSV_URL.includes("?")?"&":"?") + "t=" + Date.now(), {cache:"no-store"});
+    if(!res.ok) throw new Error(res.status);
+    const rows = parseCSV(await res.text());
+    const head = (rows.shift()||[]).map(h=>h.trim().toLowerCase());
+    let vi = head.indexOf("voter"), pi = head.indexOf("picks");
+    if(vi<0) vi=1; if(pi<0) pi=2;
+    const map = new Map(); // later rows overwrite earlier ones
+    rows.forEach(r=>{
+      const v=(r[vi]||"").trim(); if(!v) return;
+      const ids=(r[pi]||"").split(/[\s,]+/).filter(id=>VALID.has(id));
+      map.set(v, new Set(ids));
+    });
+    // my latest local state wins over a sheet that may lag a few minutes
+    if(CONNECTED && (map.has(voterId) || picks.size)) map.set(voterId, new Set(picks));
+    groupBallots = map;
+  }catch(e){
+    sub.textContent = "Couldn't load the group's votes right now. Your own votes still save.";
+    groupBallots = groupBallots || new Map();
+    renderAll(); return;
+  }
+  renderAll();
+}
+document.getElementById("refresh").onclick = loadTally;
+
+function groupCounts(){
+  const counts={};
+  if(groupBallots) groupBallots.forEach(set=>set.forEach(id=>counts[id]=(counts[id]||0)+1));
+  return counts;
+}
+function voterCount(){
+  if(!groupBallots) return 0;
+  let n=0; groupBallots.forEach(s=>{ if(s.size) n++; }); return n;
+}
+
+// ---------- Filters ----------
+const state = { players:null, vibes:new Set(), packs:new Set(), onlyMine:false, popular:false };
+
+const vibeWrap = document.getElementById("vibeFilters");
+Object.entries(VIBES).forEach(([k,label])=>{
+  const b=document.createElement("button"); b.className="chip"; b.textContent=label;
+  b.onclick=()=>{ state.vibes.has(k)?state.vibes.delete(k):state.vibes.add(k); b.classList.toggle("on"); renderGrid(); };
+  vibeWrap.appendChild(b);
+});
+const packWrap = document.getElementById("packFilters");
+Object.entries(PACKS).forEach(([k,p])=>{
+  const b=document.createElement("button"); b.className="chip"; b.textContent=p.label.replace("Pack ",""); b.title=p.label;
+  b.onclick=()=>{ state.packs.has(k)?state.packs.delete(k):state.packs.add(k); b.classList.toggle("on"); renderGrid(); };
+  packWrap.appendChild(b);
+});
+const pVal=document.getElementById("pVal");
+function setPlayers(n){ state.players=n; pVal.textContent = n===null ? "Any" : n+(n===1?" player":" players"); renderGrid(); }
+document.getElementById("pMinus").onclick=()=>{ if(state.players===null) return; setPlayers(state.players<=2?null:state.players-1); };
+document.getElementById("pPlus").onclick=()=>{ setPlayers(state.players===null?2:Math.min(16,state.players+1)); };
+const onlyBtn=document.getElementById("onlyMine");
+onlyBtn.onclick=()=>{ state.onlyMine=!state.onlyMine; onlyBtn.classList.toggle("on"); renderGrid(); };
+const popBtn=document.getElementById("sortPop");
+popBtn.onclick=()=>{ state.popular=!state.popular; popBtn.classList.toggle("on"); renderGrid(); };
+
+function matches(g){
+  if(state.players!==null && (state.players<g.min || state.players>g.max)) return false;
+  if(state.vibes.size && !g.vibes.some(v=>state.vibes.has(v))) return false;
+  if(state.packs.size && !packsOf(g).some(k=>state.packs.has(k))) return false;
+  if(state.onlyMine && !picks.has(g.id)) return false;
+  return true;
+}
+
+// ---------- Rendering ----------
+function cardHTML(g, n){
+  const vibeTags=g.vibes.map(v=>`<span class="tag v-${v}">${VIBES[v]}</span>`).join("");
+  const picked=picks.has(g.id);
+  const badges=`<span class="pack host-only">${packLabel(g)}</span>`
+    + (n?`<span class="groupcount" title="Thumbs up from the group">👍 ${n}</span>`:"")
+    + (FAVE_IDS.has(g.id)?`<span class="favebadge">⭐ Host fave</span>`:"");
+  let versions="";
+  if(g.versions){
+    const playing=(VERSION_TO_PLAY[g.id]||"").trim();
+    versions = playing
+      ? `<div class="versions"><b>🎯 We'll play:</b> ${esc(playing)}</div>`
+      : `<div class="versions"><b>Versions we own</b> (host picks the best one):<ul>${g.versions.map(v=>`<li>${esc(v.name)} <span class="host-only">${PACKS[v.pack].label}</span></li>`).join("")}</ul></div>`;
+  }
+  return `<article class="card${picked?" picked":""}" data-id="${g.id}">
+    ${artHTML(g,badges)}
+    <div class="body">
+      <h3 class="name">${g.name}</h3>
+      <p class="desc">${g.desc}</p>
+      ${versions}
+      ${g.note?`<div class="note">⚠️ ${g.note}</div>`:""}
+      <div class="meta">
+        <span class="tag players">👥 ${g.min}-${g.max} players</span>
+        ${vibeTags}
+        <span class="tag style">${g.style}</span>
+      </div>
+      <button class="thumb" aria-pressed="${picked}">${picked?"👍 Sounds fun!":"👍 Thumbs up"}</button>
+    </div>
+  </article>`;
+}
+
+const grid=document.getElementById("grid");
+function renderGrid(){
+  const counts=groupCounts();
+  let list=GAMES.filter(matches);
+  if(state.popular) list=[...list].sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0));
+  grid.innerHTML = list.length ? list.map(g=>cardHTML(g,counts[g.id]||0)).join("") : `<div class="empty">No games match those filters. Try loosening them.</div>`;
+  document.getElementById("count").textContent = `Showing ${list.length} of ${GAMES.length} games`;
+  document.getElementById("myCount").textContent = picks.size;
+  document.getElementById("myWord").textContent = picks.size===1 ? "game" : "games";
+}
+
+function renderRank(){
+  const rank=document.getElementById("rank"); rank.innerHTML="";
+  const counts=groupCounts(); const voters=voterCount();
+  const sub=document.getElementById("favesSub");
+  if(SHEET_CSV_URL && groupBallots) sub.textContent = `${voters} ${voters===1?"person has":"people have"} voted. New votes can take a few minutes to show up.`;
+  const top=GAMES.filter(g=>counts[g.id]).sort((a,b)=>counts[b.id]-counts[a.id]||a.name.localeCompare(b.name)).slice(0,8);
+  if(!top.length){
+    const li=document.createElement("li"); li.style.display="block"; li.style.background="transparent"; li.style.padding="0";
+    li.innerHTML=`<p class="empty-note">No votes yet. Be the first to give something a thumbs up!</p>`;
+    rank.appendChild(li); return;
+  }
+  top.forEach((g,i)=>{
+    const pct = voters ? Math.round(counts[g.id]/voters*100) : 0;
+    const li=document.createElement("li");
+    li.innerHTML=`<span class="pos">${i+1}</span><span class="g">${g.name}<small><span class="host-only">${packLabel(g)} · </span>${g.min}-${g.max} players</small></span><span class="votes">${counts[g.id]} 👍</span><span class="barfill"><i style="width:${pct}%"></i></span>`;
+    rank.appendChild(li);
+  });
+}
+function renderHost(){
+  if(!FAVES.length) return;
+  document.getElementById("hostSection").hidden=false;
+  document.getElementById("hostGrid").innerHTML = FAVES.map(f=>{
+    const g=GAME_BY_ID[f.game]; const picked=picks.has(g.id);
+    return `<div class="hostcard${picked?" picked":""}" data-id="${g.id}">
+      ${artHTML(g,"")}
+      <div class="hbody">
+        <div class="hname">${g.name}</div>
+        <div class="hmeta"><span class="host-only">${packLabel(g)} · </span>👥 ${g.min}-${g.max} players</div>
+        <p class="why">"${esc(f.why||"")}"</p>
+        <button class="thumb small" aria-pressed="${picked}">${picked?"👍 Sounds fun!":"👍 Thumbs up"}</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+function renderAll(){ renderHost(); renderRank(); renderGrid(); }
+
+function onThumb(e){
+  const btn=e.target.closest(".thumb"); if(!btn) return;
+  const id=btn.closest("[data-id]").dataset.id;
+  picks.has(id)?picks.delete(id):picks.add(id);
+  saveLocal();
+  if(groupBallots && (!SHEET_CSV_URL || CONNECTED)) groupBallots.set(voterId, new Set(picks));
+  renderAll(); queueSend();
+}
+grid.addEventListener("click",onThumb);
+document.getElementById("hostGrid").addEventListener("click",onThumb);
+document.getElementById("clearPicks").onclick=()=>{
+  if(!picks.size) return;
+  picks.clear(); saveLocal();
+  if(groupBallots) groupBallots.set(voterId, new Set());
+  renderAll(); queueSend();
+};
+
+renderHost();
+renderGrid();
+loadTally();
+setInterval(()=>{ if(SHEET_CSV_URL && !document.hidden) loadTally(); }, 120000);
+</script>
+</body>
+</html>
