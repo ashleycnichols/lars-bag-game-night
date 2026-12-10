@@ -170,6 +170,78 @@
   @media (prefers-reduced-motion:reduce){ body::before,.lights::before,.lights::after{animation:none} }
   .setup{max-width:1180px;margin:0 auto 6px;padding:0 20px}
   .setup div{background:rgba(255,159,67,.14);border:1px solid rgba(255,159,67,.4);border-radius:14px;padding:10px 14px;font-size:.9rem;color:#ffd9b3}
+
+  /* ================= Compact phone layout ================= */
+  .swipe-hint{display:none}
+  @media (max-width:640px){
+    header{padding:30px 14px 8px}
+    h1{font-size:1.9rem}
+    .kicker{font-size:.72rem;margin-bottom:2px}
+    .lede{font-size:.92rem;margin-top:6px}
+    .steps{display:none}
+    .setup,.faves,.host,main{padding-left:14px;padding-right:14px}
+    main{padding-top:12px}
+
+    /* host favorites: one swipeable row */
+    .host h2{font-size:1.02rem;margin-bottom:8px;display:flex;align-items:baseline;gap:8px}
+    .swipe-hint{display:inline;font-size:.75rem;font-weight:400;color:var(--muted)}
+    .host-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px;margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:none}
+    .host-grid::-webkit-scrollbar{display:none}
+    .hostcard{flex:0 0 78%;scroll-snap-align:start}
+    .hostcard .art{aspect-ratio:2.4/1}
+    .hbody{padding:9px 11px}
+    .why{font-size:.84rem;margin:2px 0 6px}
+
+    /* group favorites: tighter */
+    .faves-box{padding:10px 12px}
+    .faves-head{margin-bottom:6px}
+    .faves-head .sub{flex-basis:100%;order:3;font-size:.76rem}
+    .rank{gap:6px}
+    .rank li{padding:6px 10px}
+
+    /* filters: one scrollable line */
+    .controls-inner{flex-wrap:nowrap;overflow-x:auto;padding:8px 14px;gap:10px;scrollbar-width:none}
+    .controls-inner::-webkit-scrollbar{display:none}
+    .group{flex-wrap:nowrap;flex:0 0 auto}
+    .chip{white-space:nowrap;padding:4px 10px;font-size:.82rem}
+
+    /* game cards become compact rows */
+    .count{font-size:.8rem;margin-bottom:8px}
+    .grid{grid-template-columns:1fr;gap:10px}
+    .card{display:grid;grid-template-columns:112px 1fr;column-gap:11px;row-gap:3px;padding:10px;border-radius:14px;align-items:start}
+    .card:hover{transform:none}
+    .card .body{display:contents}
+    .grid .art{grid-column:1;grid-row:1/span 3;aspect-ratio:2/1;height:auto;border-radius:9px}
+    .card .name,.card .desc,.card .more,.card .note{grid-column:2}
+    .card .meta{grid-column:1/-1;margin-top:5px}
+    .card .packline{grid-column:1;align-self:center}
+    .card .thumb{grid-column:2;margin-top:2px}
+    .grid .art .e1{font-size:2.4rem}
+    .grid .art .e2{font-size:1.4rem;right:8%;bottom:8%}
+    .art.has-img.logo img{padding:10%}
+    .groupcount{top:6px;left:6px;padding:2px 7px;font-size:.7rem}
+    .favebadge{bottom:4px;left:4px;padding:1px 5px;font-size:.7rem}
+    .fb-text{display:none}
+    .name{font-size:1rem;line-height:1.2}
+    .desc{font-size:.84rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+    .card.open .desc{-webkit-line-clamp:unset;display:block}
+    .note{display:none;font-size:.76rem;padding:5px 8px}
+    .card.open .note{display:block}
+    .meta{padding-top:0;gap:4px}
+    .tag{font-size:.7rem;padding:2px 7px}
+    .tag.style{display:none}
+    .card.open .tag.style{display:inline-block}
+    .packline{font-size:.7rem;margin-top:0}
+    .thumb{padding:6px;font-size:.84rem;border-radius:10px}
+    .hostcard .art{aspect-ratio:3/1}
+    .hostcard{flex-basis:74%}
+    .bar-inner{padding:9px 14px;gap:8px}
+    .bar .mine{font-size:.88rem;min-width:0}
+    .bar .btn{padding:8px 12px;font-size:.85rem}
+    .status{font-size:.75rem}
+    .more{font-size:.72rem;color:var(--teal);font-weight:700;cursor:pointer}
+  }
+  @media (min-width:641px){ .more{display:none} }
 </style>
 </head>
 <body>
@@ -190,7 +262,7 @@
 <div class="setup" id="setupNote" hidden><div>⚙️ <b>Host setup needed:</b> voting isn't connected to the votes sheet yet, so picks are only saved on this device. See the README for the 10-minute setup.</div></div>
 
 <section class="host" id="hostSection" hidden aria-labelledby="hostTitle">
-  <h2 id="hostTitle">⭐ Host's favorites</h2>
+  <h2 id="hostTitle">⭐ Host's favorites <span class="swipe-hint">swipe for more →</span></h2>
   <div class="host-grid" id="hostGrid"></div>
 </section>
 
@@ -553,12 +625,13 @@ function cardHTML(g, n){
   const vibeTags=g.vibes.map(v=>`<span class="tag v-${v}">${VIBES[v]}</span>`).join("");
   const picked=picks.has(g.id);
   const badges=(n?`<span class="groupcount" title="Votes from the group">🎉 ${n}</span>`:"")
-    + (FAVE_IDS.has(g.id)?`<span class="favebadge">⭐ Host fave</span>`:"");
+    + (FAVE_IDS.has(g.id)?`<span class="favebadge">⭐<span class="fb-text"> Host fave</span></span>`:"");
   return `<article class="card${picked?" picked":""}" data-id="${g.id}">
     ${artHTML(g,badges)}
     <div class="body">
       <h3 class="name">${g.name}</h3>
       <p class="desc">${g.desc}</p>
+      <span class="more" role="button" tabindex="0">More info</span>
       ${g.note?`<div class="note">⚠️ ${g.note}</div>`:""}
       <div class="meta">
         <span class="tag players">👥 ${g.min}-${g.max} players</span>
@@ -627,6 +700,11 @@ function onThumb(e){
   renderAll(); queueSend();
 }
 grid.addEventListener("click",onThumb);
+grid.addEventListener("click",e=>{
+  const t=e.target.closest(".desc,.more"); if(!t) return;
+  const card=t.closest(".card"); card.classList.toggle("open");
+  const m=card.querySelector(".more"); if(m) m.textContent=card.classList.contains("open")?"Less":"More info";
+});
 document.getElementById("hostGrid").addEventListener("click",onThumb);
 document.getElementById("clearPicks").onclick=()=>{
   if(!picks.size) return;
