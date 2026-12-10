@@ -165,7 +165,7 @@
 </header>
 
 <div class="hostbanner">🔧 Host view: the player and pack filters are visible only to you.</div>
-<div class="setup" id="setupNote" hidden><div>⚙️ <b>Host setup needed:</b> voting isn't connected to a Google Form yet, so picks are only saved on this device. See the README for the 10-minute setup.</div></div>
+<div class="setup" id="setupNote" hidden><div>⚙️ <b>Host setup needed:</b> voting isn't connected to the votes sheet yet, so picks are only saved on this device. See the README for the 10-minute setup.</div></div>
 
 <section class="host" id="hostSection" hidden aria-labelledby="hostTitle">
   <h2 id="hostTitle">⭐ Host's favorites</h2>
@@ -219,12 +219,9 @@
 
 <script>
 /* ================== HOST SETUP (see README) ==================
-   1. FORM_PREFILL_LINK: your Google Form's pre-filled link, made with
-      "voter" typed in the first question and "picks" in the second.
-   2. SHEET_CSV_URL: the responses sheet, published to the web as CSV.
-   Leave them blank and the page still works, but votes stay on each device. */
-const FORM_PREFILL_LINK = "";
-const SHEET_CSV_URL = "";
+   SCRIPT_URL: the web app link from the Apps Script on the votes sheet.
+   Leave it blank and the page still works, but votes stay on each device. */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx24kRW53ya_rPTbkm-2GmZlKn-E3RZhBi4Jn8EBhZ27WSi4D_MremdUpU3mSihC78yuw/exec";
 
 /* ================== HOST'S FAVORITES ==================
    Add a line per favorite: the game's id and why you love it.
@@ -425,29 +422,8 @@ if(!voterId){
   try{ localStorage.setItem(ID_KEY, voterId); }catch(e){}
 }
 
-// ---------- Google Form wiring ----------
-function parseForm(link){
-  try{
-    const u = new URL(link);
-    const m = u.pathname.match(/\/forms\/d\/e\/([^/]+)\//);
-    if(!m) return null;
-    let voterEntry=null, picksEntry=null;
-    const entries=[];
-    u.searchParams.forEach((v,k)=>{
-      if(!k.startsWith("entry.")) return;
-      entries.push(k);
-      const val=v.trim().toLowerCase();
-      if(val==="voter") voterEntry=k;
-      if(val==="picks") picksEntry=k;
-    });
-    if(!voterEntry && entries[0]) voterEntry=entries[0];
-    if(!picksEntry && entries[1]) picksEntry=entries[1];
-    if(!voterEntry || !picksEntry) return null;
-    return { action:`https://docs.google.com/forms/d/e/${m[1]}/formResponse`, voterEntry, picksEntry };
-  }catch(e){ return null; }
-}
-const FORM = FORM_PREFILL_LINK ? parseForm(FORM_PREFILL_LINK) : null;
-const CONNECTED = !!FORM;
+// ---------- Votes sheet wiring ----------
+const CONNECTED = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(SCRIPT_URL);
 if(!CONNECTED) document.getElementById("setupNote").hidden = false;
 
 const statusEl = document.getElementById("status");
@@ -462,13 +438,13 @@ function queueSend(){
 }
 async function sendVote(){
   const body = new URLSearchParams();
-  body.set(FORM.voterEntry, voterId);
+  body.set("voter", voterId);
   // "none" keeps a cleared ballot distinct from an empty field
-  body.set(FORM.picksEntry, picks.size ? [...picks].join(" ") : "none");
+  body.set("picks", picks.size ? [...picks].join(" ") : "none");
   try{
-    await fetch(FORM.action, { method:"POST", mode:"no-cors", body });
+    await fetch(SCRIPT_URL, { method:"POST", mode:"no-cors", body });
     setStatus("✓ Vote saved", "ok");
-    // fold my own vote into the tally right away, the sheet catches up later
+    // fold my own vote into the tally right away
     if(groupBallots) { groupBallots.set(voterId, new Set(picks)); renderAll(); }
   }catch(e){
     setStatus("Couldn't save. Check your connection and try again.", "warn");
@@ -478,47 +454,26 @@ async function sendVote(){
 // ---------- Tally from the published sheet ----------
 let groupBallots = null; // Map voterId -> Set(gameIds)
 
-function parseCSV(text){
-  const rows=[]; let row=[], cell="", q=false;
-  for(let i=0;i<text.length;i++){
-    const c=text[i];
-    if(q){
-      if(c==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q=false; }
-      else cell+=c;
-    }else{
-      if(c==='"') q=true;
-      else if(c===','){ row.push(cell); cell=""; }
-      else if(c==='\n'){ row.push(cell); rows.push(row); row=[]; cell=""; }
-      else if(c!=='\r') cell+=c;
-    }
-  }
-  if(cell!=="" || row.length){ row.push(cell); rows.push(row); }
-  return rows;
-}
-
 async function loadTally(){
   const sub=document.getElementById("favesSub");
-  if(!SHEET_CSV_URL){
+  if(!CONNECTED){
     groupBallots = new Map(picks.size ? [[voterId,new Set(picks)]] : []);
     sub.textContent = "Showing only your picks until the host connects the sheet.";
     renderAll(); return;
   }
   sub.textContent = "Loading votes...";
   try{
-    const res = await fetch(SHEET_CSV_URL + (SHEET_CSV_URL.includes("?")?"&":"?") + "t=" + Date.now(), {cache:"no-store"});
+    const res = await fetch(SCRIPT_URL + "?t=" + Date.now(), {cache:"no-store"});
     if(!res.ok) throw new Error(res.status);
-    const rows = parseCSV(await res.text());
-    const head = (rows.shift()||[]).map(h=>h.trim().toLowerCase());
-    let vi = head.indexOf("voter"), pi = head.indexOf("picks");
-    if(vi<0) vi=1; if(pi<0) pi=2;
-    const map = new Map(); // later rows overwrite earlier ones
-    rows.forEach(r=>{
-      const v=(r[vi]||"").trim(); if(!v) return;
-      const ids=(r[pi]||"").split(/[\s,]+/).filter(id=>VALID.has(id));
+    const data = await res.json();
+    const map = new Map();
+    (data.votes||[]).forEach(r=>{
+      const v=String(r.voter||"").trim(); if(!v) return;
+      const ids=String(r.picks||"").split(/[\s,]+/).filter(id=>VALID.has(id));
       map.set(v, new Set(ids));
     });
-    // my latest local state wins over a sheet that may lag a few minutes
-    if(CONNECTED && (map.has(voterId) || picks.size)) map.set(voterId, new Set(picks));
+    // my latest local state wins in case a save is still in flight
+    if(map.has(voterId) || picks.size) map.set(voterId, new Set(picks));
     groupBallots = map;
   }catch(e){
     sub.textContent = "Couldn't load the group's votes right now. Your own votes still save.";
@@ -609,7 +564,7 @@ function renderRank(){
   const rank=document.getElementById("rank"); rank.innerHTML="";
   const counts=groupCounts(); const voters=voterCount();
   const sub=document.getElementById("favesSub");
-  if(SHEET_CSV_URL && groupBallots) sub.textContent = `${voters} ${voters===1?"person has":"people have"} voted. New votes can take a few minutes to show up.`;
+  if(CONNECTED && groupBallots) sub.textContent = `${voters} ${voters===1?"person has":"people have"} voted. Hit refresh to see the latest.`;
   const top=GAMES.filter(g=>counts[g.id]).sort((a,b)=>counts[b.id]-counts[a.id]||a.name.localeCompare(b.name)).slice(0,8);
   if(!top.length){
     const li=document.createElement("li"); li.style.display="block"; li.style.background="transparent"; li.style.padding="0";
@@ -646,7 +601,7 @@ function onThumb(e){
   const id=btn.closest("[data-id]").dataset.id;
   picks.has(id)?picks.delete(id):picks.add(id);
   saveLocal();
-  if(groupBallots && (!SHEET_CSV_URL || CONNECTED)) groupBallots.set(voterId, new Set(picks));
+  if(groupBallots) groupBallots.set(voterId, new Set(picks));
   renderAll(); queueSend();
 }
 grid.addEventListener("click",onThumb);
@@ -661,7 +616,7 @@ document.getElementById("clearPicks").onclick=()=>{
 renderHost();
 renderGrid();
 loadTally();
-setInterval(()=>{ if(SHEET_CSV_URL && !document.hidden) loadTally(); }, 120000);
+setInterval(()=>{ if(CONNECTED && !document.hidden) loadTally(); }, 120000);
 </script>
 </body>
 </html>

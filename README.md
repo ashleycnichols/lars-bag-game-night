@@ -5,38 +5,25 @@ A one-page site where friends browse the 26 games in Jackbox Party Packs 2, 3, 4
 It's built from two free pieces:
 
 - **GitHub Pages** hosts the page.
-- **A Google Form you own** stores the votes, and the form's response sheet feeds the tally.
+- **A Google Sheet you own** stores the votes, through a short Apps Script attached to it.
 
 Setup takes about 10 minutes.
 
-## Part 1: The Google Form (stores the votes)
+## Part 1: The votes sheet
 
-1. Go to [forms.google.com](https://forms.google.com) and make a **Blank form**. Call it something like "Lars' Bag votes".
-2. Add **two Short answer questions**. Title them exactly:
-   - `voter`
-   - `picks`
-
-   Leave both optional.
-3. Open the **Settings** tab, then **Responses**:
-   - Turn **off** "Collect email addresses".
-   - Turn **off** "Limit to 1 response". It forces people to sign in, and the page sends a new response each time someone changes their picks.
-   - On a work or school Google account, also turn **off** "Restrict to users in your organisation".
-4. Open the **Responses** tab and click **Link to Sheets**. Choose to create a new spreadsheet.
-5. In that spreadsheet, go to **File > Share > Publish to web**:
-   - First dropdown: pick the **Form Responses 1** sheet, not "Entire document".
-   - Second dropdown: pick **Comma-separated values (.csv)**.
-   - Click **Publish** and copy the link. This is your **SHEET_CSV_URL**.
-6. Back in the form, click the **⋮** menu (top right) and choose **Get pre-filled link**:
-   - Type `voter` in the first answer box and `picks` in the second.
-   - Click **Get link**, then **Copy link**. This is your **FORM_PREFILL_LINK**.
-7. Open `index.html`. Near the top of the `<script>` section, paste both links between the quotes:
+1. Make a blank Google Sheet, for example "Lars Bag Game Night".
+2. Go to **Extensions > Apps Script**, replace the starter code with the contents of `votes.gs` from this repo, and save.
+3. Click **Deploy > New deployment**, choose **Web app**, set "Execute as" to **Me** and "Who has access" to **Anyone**, then **Deploy**.
+4. Authorise it when Google asks. You'll see an "unverified app" warning, which is normal for your own script: click **Advanced**, then **Go to project**, then **Allow**.
+5. Copy the **Web app URL** (it ends in `/exec`) and paste it into `index.html` near the top of the `<script>` section:
 
 ```js
-const FORM_PREFILL_LINK = "https://docs.google.com/forms/d/e/.../viewform?usp=pp_url&entry.123=voter&entry.456=picks";
-const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv";
+const SCRIPT_URL = "https://script.google.com/macros/s/.../exec";
 ```
 
-Until both links are filled in, the page still works, but votes stay on each person's device. An orange "Host setup needed" note shows at the top as a reminder.
+Until the link is filled in, the page still works, but votes stay on each person's device. An orange "Host setup needed" note shows at the top as a reminder.
+
+If you later edit the script, use **Deploy > Manage deployments**, edit the existing one and pick **New version**, so the link stays the same.
 
 ## Part 2: GitHub Pages (hosts the page)
 
@@ -50,9 +37,9 @@ Share that link in Discord. That's all your friends need.
 ## Good to know
 
 - **No names, no logins.** Each browser gets a random ID. If someone changes their picks, their new vote replaces their old one instead of being counted twice.
-- **The tally can lag a few minutes.** Google refreshes a published sheet about every 5 minutes. A voter's own picks show up instantly on their screen. The page re-checks every 2 minutes, and there's a Refresh button.
+- **The tally is live.** Votes land in the sheet within a second or two, one row per person. The page re-checks every 2 minutes, and there's a Refresh button.
 - **It runs on trust.** Someone using two browsers could vote twice. That's fine for friends.
-- **Reset for the next game night:** in the response spreadsheet, delete every row except the header row. You can also clear the responses in the form.
+- **Reset for the next game night:** in the votes sheet, delete every row except the header row.
 - **Editing the game list:** each game is one line in the `GAMES` list in `index.html`: name, pack, player range, vibe tags, emoji art and description. To add a pack, add a line to `PACKS` and its games to `GAMES`.
 
 ## Your host settings (top of the `<script>` in index.html)
