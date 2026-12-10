@@ -171,6 +171,12 @@
   .setup{max-width:1180px;margin:0 auto 6px;padding:0 20px}
   .setup div{background:rgba(255,159,67,.14);border:1px solid rgba(255,159,67,.4);border-radius:14px;padding:10px 14px;font-size:.9rem;color:#ffd9b3}
 
+  .card.fave{background:linear-gradient(180deg,rgba(95,245,210,.10),rgba(178,139,255,.08)),var(--card);border-color:rgba(143,227,255,.35)}
+  .card.fave.picked{border-color:var(--yellow)}
+  .hostwhy{font-size:.86rem;line-height:1.4;font-style:italic;background:rgba(143,227,255,.10);border-left:3px solid var(--teal);border-radius:8px;padding:7px 10px;color:var(--ink)}
+  .hostwhy b{font-style:normal;color:var(--teal)}
+  .fave-sep{grid-column:1/-1;font-size:.8rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin:6px 0 -4px}
+
   /* ================= Compact phone layout ================= */
   .swipe-hint{display:none}
   @media (max-width:640px){
@@ -213,6 +219,7 @@
     .card .body{display:contents}
     .grid .art{grid-column:1;grid-row:1/span 3;aspect-ratio:2/1;height:auto;border-radius:9px}
     .card .name,.card .desc,.card .more,.card .note{grid-column:2}
+    .card .hostwhy{grid-column:1/-1;margin-top:6px;font-size:.82rem;padding:6px 9px}
     .card .meta{grid-column:1/-1;margin-top:5px}
     .card .packline{grid-column:1;align-self:center}
     .card .thumb{grid-column:2;margin-top:2px}
@@ -260,11 +267,6 @@
 
 <div class="hostbanner">🔧 Host view: the player and pack filters are visible only to you.</div>
 <div class="setup" id="setupNote" hidden><div>⚙️ <b>Host setup needed:</b> voting isn't connected to the votes sheet yet, so picks are only saved on this device. See the README for the 10-minute setup.</div></div>
-
-<section class="host" id="hostSection" hidden aria-labelledby="hostTitle">
-  <h2 id="hostTitle">⭐ Host's favorites <span class="swipe-hint">swipe for more →</span></h2>
-  <div class="host-grid" id="hostGrid"></div>
-</section>
 
 <section class="faves" aria-labelledby="favesTitle">
   <div class="faves-box">
@@ -487,6 +489,8 @@ const packLabel = g => { const ps=packsOf(g); return ps.length===1 ? PACKS[ps[0]
 const GAME_BY_ID = Object.fromEntries(GAMES.map(g=>[g.id,g]));
 const FAVES = HOST_FAVORITES.filter(f=>f && GAME_BY_ID[f.game]);
 const FAVE_IDS = new Set(FAVES.map(f=>f.game));
+const FAVE_WHY = Object.fromEntries(FAVES.map(f=>[f.game,f.why||""]));
+const FAVE_RANK = Object.fromEntries(FAVES.map((f,i)=>[f.game,i]));
 function esc(t){ return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function launchLabel(g){
   const chosen=(g.versions && (VERSION_TO_PLAY[g.id]||"").trim()) || "";
@@ -626,12 +630,14 @@ function cardHTML(g, n){
   const picked=picks.has(g.id);
   const badges=(n?`<span class="groupcount" title="Votes from the group">🎉 ${n}</span>`:"")
     + (FAVE_IDS.has(g.id)?`<span class="favebadge">⭐<span class="fb-text"> Host fave</span></span>`:"");
-  return `<article class="card${picked?" picked":""}" data-id="${g.id}">
+  const fave=FAVE_IDS.has(g.id);
+  return `<article class="card${picked?" picked":""}${fave?" fave":""}" data-id="${g.id}">
     ${artHTML(g,badges)}
     <div class="body">
       <h3 class="name">${g.name}</h3>
       <p class="desc">${g.desc}</p>
       <span class="more" role="button" tabindex="0">More info</span>
+      ${fave?`<div class="hostwhy"><b>⭐ Host's pick:</b> ${esc(FAVE_WHY[g.id])}</div>`:""}
       ${g.note?`<div class="note">⚠️ ${g.note}</div>`:""}
       <div class="meta">
         <span class="tag players">👥 ${g.min}-${g.max} players</span>
@@ -648,8 +654,20 @@ const grid=document.getElementById("grid");
 function renderGrid(){
   const counts=groupCounts();
   let list=GAMES.filter(matches);
-  if(state.popular) list=[...list].sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0));
-  grid.innerHTML = list.length ? list.map(g=>cardHTML(g,counts[g.id]||0)).join("") : `<div class="empty">No games match those filters. Try loosening them.</div>`;
+  const faveRank=g=>g.id in FAVE_RANK ? FAVE_RANK[g.id] : 999;
+  list = state.popular
+    ? [...list].sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0) || faveRank(a)-faveRank(b))
+    : [...list].sort((a,b)=>faveRank(a)-faveRank(b));
+  let html="", lastFave=null;
+  list.forEach(g=>{
+    const isFave=FAVE_IDS.has(g.id);
+    if(!state.popular && FAVES.length && isFave!==lastFave){
+      html += `<div class="fave-sep">${isFave?"⭐ Host's favorites":"More games"}</div>`;
+      lastFave=isFave;
+    }
+    html += cardHTML(g,counts[g.id]||0);
+  });
+  grid.innerHTML = list.length ? html : `<div class="empty">No games match those filters. Try loosening them.</div>`;
   document.getElementById("count").textContent = `Showing ${list.length} of ${GAMES.length} games`;
   document.getElementById("myCount").textContent = picks.size;
   document.getElementById("myWord").textContent = picks.size===1 ? "game" : "games";
@@ -673,23 +691,7 @@ function renderRank(){
     rank.appendChild(li);
   });
 }
-function renderHost(){
-  if(!FAVES.length) return;
-  document.getElementById("hostSection").hidden=false;
-  document.getElementById("hostGrid").innerHTML = FAVES.map(f=>{
-    const g=GAME_BY_ID[f.game]; const picked=picks.has(g.id);
-    return `<div class="hostcard${picked?" picked":""}" data-id="${g.id}">
-      ${artHTML(g,"")}
-      <div class="hbody">
-        <div class="hname">${g.name}</div>
-        <div class="hmeta">👥 ${g.min}-${g.max} players · 🎮 ${launchLabel(g)}</div>
-        <p class="why">"${esc(f.why||"")}"</p>
-        <button class="thumb small" aria-pressed="${picked}">${picked?"✅ I'm in!":"🎉 Let's play!"}</button>
-      </div>
-    </div>`;
-  }).join("");
-}
-function renderAll(){ renderHost(); renderRank(); renderGrid(); }
+function renderAll(){ renderRank(); renderGrid(); }
 
 function onThumb(e){
   const btn=e.target.closest(".thumb"); if(!btn) return;
@@ -705,7 +707,6 @@ grid.addEventListener("click",e=>{
   const card=t.closest(".card"); card.classList.toggle("open");
   const m=card.querySelector(".more"); if(m) m.textContent=card.classList.contains("open")?"Less":"More info";
 });
-document.getElementById("hostGrid").addEventListener("click",onThumb);
 document.getElementById("clearPicks").onclick=()=>{
   if(!picks.size) return;
   picks.clear(); saveLocal();
@@ -713,7 +714,6 @@ document.getElementById("clearPicks").onclick=()=>{
   renderAll(); queueSend();
 };
 
-renderHost();
 renderGrid();
 loadTally();
 setInterval(()=>{ if(CONNECTED && !document.hidden) loadTally(); }, 120000);
