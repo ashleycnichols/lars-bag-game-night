@@ -74,13 +74,7 @@ The comment above that list has every game's id.
 const VERSION_TO_PLAY = { fib: "Fibbage 4", qp: "Quiplash 2", tmp: "Trivia Murder Party 2" };
 ```
 
-**Game images (optional).** Each card shows emoji art until you give it an image. To add one, make an `images` folder in the repo, upload your pictures (screenshots from the Xbox work well), and map them:
-
-```js
-const GAME_IMAGES = { tmp: "images/trivia-murder-party.jpg" };
-```
-
-Landscape images (16:9) fit best.
+**Game images.** Every game has its logo in the `images` folder, named by game id (for example `images/tmp.webp`). To swap one, upload a new file with the same name. Wide banner images fill the card. Logos with a see-through background are shown whole on a light panel; those ids are listed in `LOGO_STYLE`.
 
 ## Host view
 

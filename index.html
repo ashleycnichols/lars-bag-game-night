@@ -139,6 +139,14 @@
   .hostbanner{display:none}
   body.host-view .hostbanner{display:block;max-width:1180px;margin:0 auto 8px;padding:0 20px;color:var(--teal);font-size:.85rem;font-weight:700}
   .packline{font-size:.74rem;color:var(--muted);opacity:.8;margin-top:2px}
+
+  .art.has-img.logo{background:radial-gradient(circle at 50% 45%,#ffffff 0,#f3ecff 60%,#e4d8fb 100%)}
+  .art.has-img.logo img{object-fit:contain;padding:5% 9%;inset:0}
+  .hostcard{grid-template-columns:1fr !important;grid-template-rows:auto 1fr}
+  .hostcard .art{aspect-ratio:2/1;height:auto;min-height:0}
+  .host-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .grid .art{aspect-ratio:2/1}
+  .grid .art .e1{font-size:3.6rem}
   .setup{max-width:1180px;margin:0 auto 6px;padding:0 20px}
   .setup div{background:rgba(255,159,67,.14);border:1px solid rgba(255,159,67,.4);border-radius:14px;padding:10px 14px;font-size:.9rem;color:#ffd9b3}
 </style>
@@ -249,12 +257,39 @@ const VERSION_TO_PLAY = {
   tmp: "",   // e.g. "Trivia Murder Party 2"
 };
 
-/* ================== GAME IMAGES (optional) ==================
-   Put image files in an "images" folder in your GitHub repo, then
-   map game ids to them. Any game without one keeps its emoji art.  */
+/* ================== GAME IMAGES ==================
+   Files live in the repo's "images" folder. Wide banner art fills the
+   card; logos with a see-through background are shown whole on a light
+   panel (listed in LOGO_STYLE). A game with no image keeps its emoji art. */
 const GAME_IMAGES = {
-  // tmp: "images/trivia-murder-party.jpg",
+  fib:   "images/fib.webp",
+  qp:    "images/qp.webp",  // logo: shown whole
+  tmp:   "images/tmp.webp",  // logo: shown whole
+  ear:   "images/ear.webp",  // logo: shown whole
+  bid:   "images/bid.webp",  // logo: shown whole
+  bomb:  "images/bomb.webp",  // logo: shown whole
+  gsp:   "images/gsp.webp",
+  tko:   "images/tko.webp",  // logo: shown whole
+  fake:  "images/fake.webp",  // logo: shown whole
+  sti:   "images/sti.webp",  // logo: shown whole
+  msm:   "images/msm.webp",
+  brk:   "images/brk.webp",
+  civ:   "images/civ.webp",
+  rm:    "images/rm.webp",
+  jb:    "images/jb.webp",
+  dict:  "images/dict.webp",
+  ptb:   "images/ptb.webp",
+  dra:   "images/dra.webp",
+  wheel: "images/wheel.webp",  // logo: shown whole
+  job:   "images/job.webp",  // logo: shown whole
+  poll:  "images/poll.webp",
+  wd:    "images/wd.webp",  // logo: shown whole
+  room:  "images/room.webp",
+  junk:  "images/junk.webp",
+  nons:  "images/nons.webp",  // logo: shown whole
+  qx:    "images/qx.webp",
 };
+const LOGO_STYLE = new Set(["ear", "bid", "bomb", "tko", "fake", "sti", "wheel", "job", "qp", "tmp", "nons", "wd"]);
 /* ============================================================= */
 
 const PACKS = {
@@ -375,7 +410,7 @@ function launchLabel(g){
 function artHTML(g, extra){
   const ps=packsOf(g); const a=PACKS[ps[0]].hue[0], b=PACKS[ps[ps.length-1]].hue[1];
   const img=GAME_IMAGES[g.id];
-  if(img) return `<div class="art has-img" style="background:linear-gradient(135deg,${a},${b})"><img src="${esc(img)}" alt="${esc(g.name)}" loading="lazy">${extra||""}</div>`;
+  if(img) return `<div class="art has-img${LOGO_STYLE.has(g.id)?" logo":""}"${LOGO_STYLE.has(g.id)?"":` style="background:linear-gradient(135deg,${a},${b})"`}><img src="${esc(img)}" alt="${esc(g.name)} logo" loading="lazy">${extra||""}</div>`;
   return `<div class="art" style="background:linear-gradient(135deg,${a},${b})"><div class="dots"></div>${extra||""}<span class="e1" aria-hidden="true">${g.e[0]}</span><span class="e2" aria-hidden="true">${g.e[1]}</span></div>`;
 }
 
